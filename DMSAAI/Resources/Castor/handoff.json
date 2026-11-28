@@ -1,0 +1,38 @@
+{
+  "castorHandoff": 1,
+  "program": "DMSAAI",
+  "logo": "../Images/logo.png",
+  "afterLoadSettings": {
+    "DMSAAI/SwitchToModuleAfterDICOMLoad": "false"
+  },
+  "apps": [
+    {
+      "id": "dmsaai.renal",
+      "title": "DMSA renal cortical",
+      "module": "DMSAAI",
+      "priority": 70,
+      "roles": [
+        {
+          "role": "views",
+          "required": true,
+          "multiple": true,
+          "match": {
+            "modality": [
+              "NM"
+            ],
+            "kind": [
+              "planar",
+              "planar-wholebody",
+              "nm"
+            ],
+            "text": "dmsa"
+          }
+        }
+      ],
+      "handoff": {
+        "method": "selectInputs",
+        "args": "nodes"
+      }
+    }
+  ]
+}
