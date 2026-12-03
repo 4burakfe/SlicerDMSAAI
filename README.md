@@ -37,6 +37,8 @@ Dr. Muhammet Halil Baltacıoğlu - Trabzon University - Department of Nuclear Me
 3. The model weights (about 140 MB) are downloaded from the DMSAAI repository on first use into Slicer's cache
    folder, after you confirm the download. You can point *Advanced → Model weights* at an existing DMSAAI folder
    instead.
+   When the weights are in the module's own `DMSAAI/Resources/Weights` folder (the Castor client installers put
+   them there for offline PCs), they are used without a download.
 
 For development, clone this repository, add its `DMSAAI` folder under *Edit → Application Settings → Modules →
 Additional module paths*, restart Slicer and follow steps 2-3 (install the PyTorch extension first).

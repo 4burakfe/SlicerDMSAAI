@@ -656,10 +656,19 @@ class DMSAAILogic(ScriptedLoadableModuleLogic):
             self.obliqueProcessedNodes = {}
             self.srfLabelNodes = {}
 
+    # Weights shipped with the module (Castor client installers put them here, for offline PCs)
+    BUNDLED_WEIGHTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Resources", "Weights")
+
     @property
     def weightsDir(self):
-        default = os.path.join(slicer.app.cachePath, "DMSAAI", "weights")
-        return qt.QSettings().value(self.SETTINGS_WEIGHTS_DIR, default) or default
+        """The folder the user picked when it has every weight file, else the bundled weights when complete, else
+        the picked folder or Slicer's cache (where missing files are downloaded)."""
+        saved = qt.QSettings().value(self.SETTINGS_WEIGHTS_DIR) or ""
+        if saved and not networks.missing_weights(saved):
+            return saved
+        if os.path.isdir(self.BUNDLED_WEIGHTS_DIR) and not networks.missing_weights(self.BUNDLED_WEIGHTS_DIR):
+            return self.BUNDLED_WEIGHTS_DIR
+        return saved or os.path.join(slicer.app.cachePath, "DMSAAI", "weights")
 
     @weightsDir.setter
     def weightsDir(self, path):
