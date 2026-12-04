@@ -35,9 +35,40 @@ ALL_WEIGHT_FILES = (list(SEGMENTATION_MODELS.values())
                     + [f for files in CLASSIFIER_FILES.values() for f in files.values()]
                     + [HORSESHOE_FILE])
 
+# Optional packages MONAI imports at start-up (all its submodules are loaded) although the networks used here never
+# need them; torchvision alone pulls in torch._dynamo and sympy. Hiding them while MONAI loads halves its import time
+# (7.8 -> 3.8 s with CUDA torch) and keeps ~190 MB less RAM in Slicer, with identical network outputs (measured
+# 2026-12-04). They are only hidden during that one import, so anything importing them later gets the real package.
+MONAI_SKIPPED_OPTIONAL_PACKAGES = ("torchvision", "pandas", "matplotlib", "sklearn", "ignite", "pyarrow", "tifffile",
+                                   "cv2", "networkx", "nibabel")
+
+
+def importMonai():
+    """Import MONAI without its unused optional dependencies (nothing to do when it is already imported).
+    Raises ImportError when MONAI is not installed, like a plain "import monai"."""
+    import importlib
+    import sys
+    if sys.modules.get("monai") is not None:
+        return sys.modules["monai"]
+    hidden = [name for name in MONAI_SKIPPED_OPTIONAL_PACKAGES if name not in sys.modules]
+    for name in hidden:
+        sys.modules[name] = None  # "import name" raises ImportError, which MONAI's optional_import tolerates
+    try:
+        return importlib.import_module("monai")
+    except Exception:
+        # not installed, or a MONAI version that needs one of them: forget the partial import, import it normally
+        for name in [m for m in sys.modules if m == "monai" or m.startswith("monai.")]:
+            del sys.modules[name]
+    finally:
+        for name in hidden:
+            if name in sys.modules and sys.modules[name] is None:
+                del sys.modules[name]
+    return importlib.import_module("monai")
+
 
 def _build_segmentation_network(name):
     import torch.nn as nn
+    importMonai()
     from monai.networks.nets import SwinUNETR, SegResNet, DynUNet
 
     # The wrappers keep the "model." prefix of the trained state dict keys.
@@ -81,6 +112,7 @@ def _build_segmentation_network(name):
 
 
 def _build_classifier():
+    importMonai()
     from monai.networks.nets import DenseNet
     return DenseNet(spatial_dims=2, in_channels=1, out_channels=2, init_features=32, growth_rate=16,
                     block_config=(6, 12, 24, 16), dropout_prob=0.1)
